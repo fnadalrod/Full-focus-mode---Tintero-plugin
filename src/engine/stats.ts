@@ -11,7 +11,8 @@ export interface SessionStats {
     totalWords: number;
     avgWPM: number;
     peakWPM: number;
-    speedOverTime: { time: number; wpm: number }[];
+    /** Same series as `timePoints`; not persisted in History. */
+    speedOverTime?: { time: number; wpm: number }[];
     pauseCount: number;
     longestStreak: number;
     paragraphCount: number;
@@ -19,10 +20,15 @@ export interface SessionStats {
     paragraphs: string[];
     currentLine: string;
     pendingSentences: string[];
+    /** Session was discarded: text never reached the file, only recoverable from History */
+    discarded?: boolean;
 }
 
 export interface WritingState {
+    /** Pre-existing text of the file, for context only — never counted in stats */
+    pastContext: string[];
     paragraphs: string[];
+    accumulatedWordCount: number;
     currentLine: string;
     pendingSentences: string[];
     cursorPosition: number;
@@ -92,7 +98,7 @@ export function calculateStats(
         }
     }
 
-    let logicalStreak = maxWordStreak;
+    const logicalStreak = maxWordStreak;
     let peakWPM = 0;
     const windowMs = 30000;
 

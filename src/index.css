@@ -1,25 +1,73 @@
 @import "tailwindcss";
 
+/*
+ * Colors come from the host: Tintero injects --accent-color, --text-primary,
+ * --dark-bg… into the plugin iframe, and every var below falls back to our own
+ * palette only when the host doesn't provide one. The fallbacks come in two
+ * flavours (warm "ink" dark and warm "paper" light) and host-theme.ts sets
+ * data-theme on <html> so the right set applies.
+ */
 :root {
   font-family: 'Inter', system-ui, Avenir, Helvetica, Arial, sans-serif;
   line-height: 1.5;
   font-weight: 400;
 
+  --fb-bg-primary: #121212;
+  --fb-bg-secondary: #181818;
+  --fb-bg-tertiary: #222222;
+  --fb-text-main: #e6d7c2;
+  --fb-text-muted: #a98e6b;
+  --fb-text-dim: rgba(230, 215, 194, 0.4);
+  --fb-accent: #c98a48;
+  --fb-accent-hover: #e1a66b;
+  --fb-border-dim: #2d2d2d;
+  --fb-btn-hover: #1e1e1e;
+  --fb-success: #8fb573;
+  --fb-danger: #e25555;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --fb-bg-primary: #f6f1e7;
+  --fb-bg-secondary: #fffcf6;
+  --fb-bg-tertiary: #f0e7d7;
+  --fb-text-main: #33291c;
+  --fb-text-muted: #7a6a4f;
+  --fb-text-dim: rgba(51, 41, 28, 0.45);
+  --fb-accent: #b06f2e;
+  --fb-accent-hover: #c98a48;
+  --fb-border-dim: #d9ccb5;
+  --fb-btn-hover: #efe7d6;
+  --fb-success: #5e8c42;
+  --fb-danger: #c23b3b;
+}
+
+:root[data-theme="dark"] {
   color-scheme: dark;
+}
 
-  --bg-primary: var(--dark-bg, #000000);
-  --bg-secondary: var(--dark-secondary, #111111);
-  --bg-tertiary: var(--dark-tertiary, #222222);
+:root {
+  --bg-primary: var(--dark-bg, var(--fb-bg-primary));
+  --bg-secondary: var(--dark-secondary, var(--fb-bg-secondary));
+  --bg-tertiary: var(--dark-tertiary, var(--fb-bg-tertiary));
 
-  --text-main: var(--text-primary, rgba(255, 255, 255, 0.87));
-  --text-muted: var(--text-secondary, #a98e6b);
-  --text-dim: var(--text-tertiary, #a19591);
+  --text-main: var(--text-primary, var(--fb-text-main));
+  --text-muted: var(--text-secondary, var(--fb-text-muted));
+  --text-dim: var(--text-tertiary, var(--fb-text-dim));
 
-  --accent: var(--accent-color, #c98a48);
-  --accent-hover: var(--accent-color-hover, #e1a66b);
+  --accent: var(--accent-color, var(--fb-accent));
+  --accent-hover: var(--accent-color-hover, var(--fb-accent-hover));
+  /* Tints derived from the accent, so they follow the host accent too */
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-border: color-mix(in srgb, var(--accent) 45%, transparent);
 
-  --border-dim: var(--border-color, #2d2d2d);
-  --btn-hover: var(--button-hover, #1e1e1e);
+  --border-dim: var(--border-color, var(--fb-border-dim));
+  --btn-hover: var(--button-hover, var(--fb-btn-hover));
+
+  --success: var(--fb-success);
+  --danger: var(--fb-danger);
+  --danger-soft: color-mix(in srgb, var(--danger) 12%, transparent);
 
   color: var(--text-main);
   background-color: var(--bg-primary);
@@ -45,4 +93,35 @@ body {
   height: 100%;
   display: flex;
   flex-direction: column;
+}
+
+.font-serif {
+  font-family: 'Georgia', 'Iowan Old Style', serif;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--text-main) 12%, transparent);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--text-main) 24%, transparent);
+}
+
+/* Blinking caret of the active writing line (CSS, so it never re-renders React) */
+.ff-caret {
+  animation: ff-blink 0.9s steps(1, end) infinite;
+}
+
+@keyframes ff-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
 }

@@ -1,131 +1,71 @@
-import { useRef, useEffect, useState } from 'react';
-import type { WritingState } from '../engine/stats';
-import { motion, AnimatePresence } from 'framer-motion';
+import { memo, useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 
 interface WritingCanvasProps {
-    writingState: WritingState;
+    currentLine: string;
+    paragraphs: string[];
+    pendingSentences: string[];
+    pastContext: string[];
 }
 
-export function WritingCanvas({ writingState }: WritingCanvasProps) {
-    const allItems = [
-        ...writingState.paragraphs.map((p, i) => ({ text: p, id: `p-${i}` })),
-        ...writingState.pendingSentences.map((p, i) => ({ text: p, id: `s-${i}` }))
-    ];
+/**
+ * Typewriter layout: the active line is anchored at a fixed spot of the panel
+ * (flex 5 above / flex 4 below, so it stays put whatever the panel height is).
+ * Past sentences stack above it and are pushed upward, fading and blurring out.
+ * When the active line wraps it grows *upward* (align-end + max-height), so the
+ * caret never leaves its visual line.
+ *
+ * memo: this is the one component that must re-render per keystroke, so
+ * everything else in Writing is memoized around it.
+ */
+export const WritingCanvas = memo(function WritingCanvas({ currentLine, paragraphs, pendingSentences, pastContext }: WritingCanvasProps) {
+    const { t } = useTranslation();
 
-    const visibleItems = allItems.slice(-5);
+    const visibleItems = useMemo(() =>
+        [...pastContext, ...paragraphs, ...pendingSentences]
+            .slice(-4)
+            // trimmed for display: a sentence remainder keeps its leading space
+            .map((text, i) => ({ text: text.trim(), id: `item-${i}` })),
+        [pastContext, paragraphs, pendingSentences]
+    );
 
-    const textRef = useRef<HTMLSpanElement>(null);
-    const [lineHeight, setLineHeight] = useState(0);
-    const [textOffset, setTextOffset] = useState(0);
-    const [isMobile, setIsMobile] = useState(false);
-
-    useEffect(() => {
-        const checkPlatform = async () => {
-            if (window.tintero && window.tintero.fs) {
-                try {
-                    const platform = await window.tintero.fs.getPlatform();
-                    const p = platform.toLowerCase();
-
-                    console.log('Platform detected: ' + p);
-                    setIsMobile(p.includes('android') || p.includes('ios') || p.includes('mobile'));
-                } catch (e) {
-                    console.warn('Failed to get platform', e);
-                }
-            }
-        };
-        checkPlatform();
-    }, []);
-
-    useEffect(() => {
-        if (!textRef.current) return;
-
-        const el = textRef.current;
-        const totalHeight = el.scrollHeight;
-
-        const computed = window.getComputedStyle(el);
-        const lh = parseFloat(computed.lineHeight) || parseFloat(computed.fontSize) * 1.5;
-        setLineHeight(lh);
-
-        if (totalHeight > lh + 4) {
-            setTextOffset(totalHeight - lh);
-        } else {
-            setTextOffset(0);
-        }
-    }, [writingState.currentLine]);
-
-    const activeLineStyle: React.CSSProperties = isMobile
-        ? { top: '25%', transform: 'translateY(-50%)' }
-        : { top: '50%', transform: 'translateY(-50%)' };
-
-    const hintStyle: React.CSSProperties = isMobile
-        ? { top: '35%', transform: 'translateY(-50%)' }
-        : { top: '55%', transform: 'translateY(-50%)' };
-
-    const dynamicMaxHeight = isMobile ? '66.5px' : (lineHeight > 0 ? `${lineHeight + 8}px` : '3em');
+    const showHint = currentLine.length === 0 && visibleItems.length === 0;
 
     return (
-        <div className="relative w-full h-full flex flex-col font-serif overflow-hidden">
-            {!isMobile && (
-                <div
-                    className="last-lines absolute w-full flex flex-col justify-end items-center pointer-events-none select-none px-4 md:px-8"
-                    style={{ top: '10%', bottom: '50%' }}
-                >
-                    <AnimatePresence>
-                        {visibleItems.map((item, i) => (
-                            <motion.div
-                                key={item.id}
-                                layout
-                                initial={{ opacity: 0, y: 20 }}
-                                animate={{
-                                    opacity: 0.1 + (i * 0.15),
-                                    filter: `blur(${Math.max(0, (visibleItems.length - 1 - i) * 1.5)}px)`,
-                                    y: 0
-                                }}
-                                exit={{ opacity: 0, y: -20 }}
-                                transition={{ duration: 0.4, ease: "easeOut" }}
-                                className="text-lg md:text-2xl text-center w-full max-w-2xl mb-3"
-                                style={{
-                                    color: 'var(--text-muted)'
-                                }}
-                            >
-                                {item.text}
-                            </motion.div>
-                        ))}
-                    </AnimatePresence>
-                </div>
-            )}
+        <div className="relative flex h-full w-full flex-col font-serif px-4 md:px-8 pt-20 pointer-events-none select-none">
+            {/* Past text — pushed upward, fading away */}
+            <div className="flex-[5] flex flex-col justify-end items-center overflow-hidden pb-6" data-testid="past-lines">
+                {visibleItems.map((item, i) => {
+                    const depth = visibleItems.length - 1 - i;
 
-            {/* Active Line — fixed position, typewriter scroll */}
-            <div
-                className="current-line absolute w-full flex justify-center px-4 md:px-8 z-10 overflow-hidden"
-                style={{ ...activeLineStyle, maxHeight: dynamicMaxHeight }}
-            >
-                <div className="w-full max-w-3xl text-center">
-                    <span
-                        ref={textRef}
-                        className="text-2xl md:text-4xl leading-relaxed text-[var(--text-main)] whitespace-pre-wrap inline-block transition-transform duration-100"
-                        style={{ transform: `translateY(-${textOffset}px)` }}
-                    >
-                        {writingState.currentLine}
-                        {/* Custom Cursor */}
-                        <motion.span
-                            animate={{ opacity: [1, 0] }}
-                            transition={{ repeat: Infinity, duration: 0.8 }}
-                            className="inline-block w-[2px] md:w-[3px] h-[1em] bg-[var(--accent)] align-middle ml-1"
-                        />
-                    </span>
-                </div>
+                    return (
+                        <p
+                            key={item.id}
+                            className="w-full max-w-2xl text-center text-lg md:text-2xl mb-3 line-clamp-2 text-[var(--text-muted)]"
+                            style={{
+                                opacity: 0.15 + ((i + 1) / visibleItems.length) * 0.35,
+                                filter: `blur(${depth * 1.2}px)`
+                            }}
+                        >
+                            {item.text}
+                        </p>
+                    );
+                })}
             </div>
 
-            {/* Input hint (optional) */}
-            {writingState.currentLine.length === 0 && writingState.paragraphs.length === 0 && writingState.pendingSentences.length === 0 && (
-                <div
-                    className="absolute w-full text-center text-[var(--text-dim)] text-sm opacity-50"
-                    style={hintStyle}
-                >
-                    Begin typing...
-                </div>
-            )}
+            {/* Active line — fixed anchor, wrapped text grows upward */}
+            <div className="flex shrink-0 justify-center items-end overflow-hidden max-h-[7.5rem]" data-testid="active-line">
+                <p className="w-full max-w-3xl text-center text-[1.75rem] md:text-[2.25rem] leading-[2.5rem] text-[var(--text-main)] whitespace-pre-wrap break-words">
+                    {currentLine}
+                    <span className="ff-caret ml-1 inline-block h-[1.5rem] w-[2px] md:w-[3px] translate-y-[2px] bg-[var(--accent)]" />
+                </p>
+            </div>
+
+            <div className="flex-[4] items-start pt-4 text-center">
+                {showHint && (
+                    <span className="text-sm text-[var(--text-dim)]">{t('writing.beginTyping')}</span>
+                )}
+            </div>
         </div>
     );
-}
+});

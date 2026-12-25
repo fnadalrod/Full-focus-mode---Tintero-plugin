@@ -4,12 +4,14 @@ export interface PluginSettings {
     showBackground: boolean;
     showQuotes: boolean;
     showTimer: boolean;
+    allowBackspace: boolean;
 }
 
 const DEFAULT_SETTINGS: PluginSettings = {
     showBackground: true,
     showQuotes: true,
-    showTimer: true
+    showTimer: true,
+    allowBackspace: false
 };
 
 export function useSettings() {

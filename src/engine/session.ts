@@ -7,4 +7,6 @@ export interface WritingSession {
     durationTarget: number;
     mode: 'append' | 'new';
     startTime: number;
+    /** Last paragraphs of the target file, shown faded as context */
+    initialContext?: string[];
 }

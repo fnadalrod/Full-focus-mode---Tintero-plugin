@@ -1,5 +1,6 @@
-import { motion } from 'framer-motion';
+import { memo } from 'react';
 import { Timer } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 
 interface MinimalHUDProps {
     wordCount: number;
@@ -7,7 +8,10 @@ interface MinimalHUDProps {
     isInfinite: boolean;
 }
 
-export function MinimalHUD({ wordCount, timeLeft, isInfinite }: MinimalHUDProps) {
+// memo: only re-renders when the word count or the whole second changes
+export const MinimalHUD = memo(function MinimalHUD({ wordCount, timeLeft, isInfinite }: MinimalHUDProps) {
+    const { t } = useTranslation();
+
     const formatTime = (ms: number) => {
         const totalSeconds = Math.floor(ms / 1000);
         const m = Math.floor(totalSeconds / 60);
@@ -17,18 +21,12 @@ export function MinimalHUD({ wordCount, timeLeft, isInfinite }: MinimalHUDProps)
     };
 
     return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 0.5 }}
-            className="fixed bottom-8 right-8 flex flex-col items-end gap-2 text-[var(--text-dim)] font-mono text-xs select-none pointer-events-none"
-        >
-            <div className="flex gap-4 items-center">
-                <span>{wordCount} words</span>
-                <span className="flex items-center gap-1">
-                    <Timer className="w-3 h-3" />
-                    {isInfinite ? formatTime(timeLeft) : formatTime(timeLeft)}
-                </span>
-            </div>
-        </motion.div>
+        <div className="fixed bottom-8 right-8 flex items-center gap-4 text-[var(--text-dim)] font-mono text-xs opacity-50 select-none pointer-events-none">
+            <span data-testid="hud-words">{wordCount} {t('writing.words')}</span>
+            <span className="flex items-center gap-1">
+                <Timer className="w-3 h-3" />
+                {isInfinite ? `∞ ${formatTime(timeLeft)}` : formatTime(timeLeft)}
+            </span>
+        </div>
     );
-}
+});

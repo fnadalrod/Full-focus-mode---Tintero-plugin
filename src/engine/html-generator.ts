@@ -25,11 +25,11 @@ function escapeHtml(text: string): string {
 export function sprintTextToHtml(paragraphs: string[], currentLine: string = '', pendingSentences: string[] = []): string {
     const allParagraphs = [...paragraphs];
 
-    const currentBuffer = [...pendingSentences];
-
-    if (currentLine.trim()) {
-        currentBuffer.push(currentLine);
-    }
+    // Pieces are trimmed before joining: a sentence split hands the remainder
+    // over with its leading space, which would double up here.
+    const currentBuffer = [...pendingSentences, currentLine]
+        .map(s => s.trim())
+        .filter(s => s.length > 0);
 
     if (currentBuffer.length > 0) {
         allParagraphs.push(currentBuffer.join(' '));

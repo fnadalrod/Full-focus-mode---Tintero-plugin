@@ -1,5 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, memo } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useTranslation } from 'react-i18next';
 import { QUOTES, QuoteCategory } from '../engine/quotes';
 
 interface MotivationalQuotesProps {
@@ -7,7 +8,10 @@ interface MotivationalQuotesProps {
     isPaused: boolean;
 }
 
-export function MotivationalQuotes({ wpm, isPaused }: MotivationalQuotesProps) {
+// memo: wpm/isPaused are consumed via refs on an interval, so re-rendering on
+// every keystroke is pure waste
+export const MotivationalQuotes = memo(function MotivationalQuotes({ wpm, isPaused }: MotivationalQuotesProps) {
+    const { t } = useTranslation();
     const [currentQuote, setCurrentQuote] = useState<{ text: string, x: number, y: number } | null>(null);
     const wpmRef = useRef(wpm);
     const isPausedRef = useRef(isPaused);
@@ -18,6 +22,10 @@ export function MotivationalQuotes({ wpm, isPaused }: MotivationalQuotesProps) {
     }, [wpm, isPaused]);
 
     useEffect(() => {
+        // The hide timeout has to be owned too: without it an unmount mid-quote
+        // (the session ending) leaves a timer holding this component for 4s.
+        let hideTimer: ReturnType<typeof setTimeout> | null = null;
+
         const interval = setInterval(() => {
             if (Math.random() > 0.3) {
                 return;
@@ -55,10 +63,14 @@ export function MotivationalQuotes({ wpm, isPaused }: MotivationalQuotesProps) {
 
             setCurrentQuote({ text: randomQuote.text, x, y });
 
-            setTimeout(() => setCurrentQuote(null), 4000);
+            if (hideTimer) clearTimeout(hideTimer);
+            hideTimer = setTimeout(() => setCurrentQuote(null), 4000);
         }, 5000);
 
-        return () => clearInterval(interval);
+        return () => {
+            clearInterval(interval);
+            if (hideTimer) clearTimeout(hideTimer);
+        };
     }, []);
 
     return (
@@ -71,17 +83,17 @@ export function MotivationalQuotes({ wpm, isPaused }: MotivationalQuotesProps) {
                         animate={{ opacity: 1, scale: 1 }}
                         exit={{ opacity: 0, scale: 1.1 }}
                         transition={{ duration: 0.8 }}
-                        className="absolute text-xl font-serif text-[var(--text-muted)]/50 text-center max-w-xs"
+                        className="absolute text-xl font-serif text-[var(--text-dim)] text-center max-w-xs"
                         style={{
                             left: `${currentQuote.x}%`,
                             top: `${currentQuote.y}%`,
                             transform: 'translate(-50%, -50%)'
                         }}
                     >
-                        {currentQuote.text}
+                        {t(currentQuote.text)}
                     </motion.div>
                 )}
             </AnimatePresence>
         </div>
     );
-}
+});

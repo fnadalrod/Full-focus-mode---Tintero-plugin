@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
+import './i18n';
 import './index.css';
 
 const getRoot = () => {
@@ -30,11 +31,11 @@ if (rootElement) {
   Object.assign(rootElement.style, {
     display: 'flex',
     flexDirection: 'column',
-    width: '100vw',
-    height: '100vh',
+    width: '100%',
+    height: '100%',
     overflow: 'hidden',
-    backgroundColor: '#000000',
-    color: '#ffffff',
+    backgroundColor: 'var(--bg-primary)',
+    color: 'var(--text-main)',
     margin: '0',
     padding: '0'
   });

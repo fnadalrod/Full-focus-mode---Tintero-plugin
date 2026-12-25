@@ -1,7 +1,7 @@
 {
   "id": "com.tintero.full-focus-mode",
   "name": "Full Focus Mode",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Full focus. No distraction. No turning back. Begin a session and write until the timer stops.",
   "author": {
     "name": "Tintero",
@@ -15,18 +15,17 @@
     "project.read.files",
     "project.read.fileContent",
     "project.write.fileContent",
+    "project.write.files",
     "storage",
+    "app.settings.read",
     "ui.notification",
     "ui.window",
     "ui.sidebar",
     "convert.format",
-    "fs.write",
-    "project.write.files",
-    "fs.platform"
+    "editor.read"
   ],
   "ui": {
     "sidebar": {
-      "panel": "index.html",
       "label": "Full focus",
       "tooltip": "Enter full focus mode"
     }
